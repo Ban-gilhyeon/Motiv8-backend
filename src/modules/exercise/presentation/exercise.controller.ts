@@ -23,7 +23,7 @@ export class ExerciseController {
   }
 
   @Get(":id")
-  async findById(@Param("id") id: string): Promise<ExerciseResponse> { return toExerciseResponse(await this.exerciseService.findById(id)); }
+  async findById(@CurrentUser() user: AuthenticatedUser, @Param("id") id: string): Promise<ExerciseResponse> { return toExerciseResponse(await this.exerciseService.findById(user.userId, id)); }
 
   @Patch(":id")
   async update(@CurrentUser() user: AuthenticatedUser, @Param("id") id: string, @Body() request: UpdateExerciseRequest): Promise<ExerciseResponse> {

@@ -4,6 +4,7 @@ import { ExerciseType } from "../../../exercise/domain/enums/exercise-type";
 import { WorkoutSession, WorkoutRecordProps, WorkoutSetRecordProps } from "../../domain/entities/workout-session.entity";
 import { WorkoutSessionStatus } from "../../domain/enums/workout-session-status";
 import type { WorkoutSessionRepositoryPort } from "../../domain/repositories/workout-session-repository.port";
+import type { Prisma } from "../../../../generated/prisma/client";
 
 const include = { records: { include: { exercise: true, sets: { orderBy: { setOrder: "asc" as const } } }, orderBy: { order: "asc" as const } } };
 
@@ -32,8 +33,8 @@ export class PrismaWorkoutSessionRepository implements WorkoutSessionRepositoryP
     return this.toDomain(record);
   }
 
-  private toDomain(record: any): WorkoutSession {
-    const records: WorkoutRecordProps[] = record.records.map((item: any) => ({ id: item.id, exerciseId: item.exerciseId, exerciseNameSnapshot: item.exerciseNameSnapshot, exerciseType: item.exerciseType as ExerciseType, order: item.order, startedAt: item.startedAt, completedAt: item.completedAt, sets: item.sets.map((set: any): WorkoutSetRecordProps => ({ id: set.id, setOrder: set.setOrder, actualWeight: set.actualWeight, actualRepetitions: set.actualRepetitions, actualDurationSeconds: set.actualDurationSeconds, actualDistanceMeters: set.actualDistanceMeters, completed: set.completed, completedAt: set.completedAt })) }))
+  private toDomain(record: Prisma.WorkoutSessionGetPayload<{ include: typeof include }>): WorkoutSession {
+    const records: WorkoutRecordProps[] = record.records.map((item) => ({ id: item.id, exerciseId: item.exerciseId, exerciseNameSnapshot: item.exerciseNameSnapshot, exerciseType: item.exerciseType as ExerciseType, order: item.order, startedAt: item.startedAt, completedAt: item.completedAt, sets: item.sets.map((set): WorkoutSetRecordProps => ({ id: set.id, setOrder: set.setOrder, actualWeight: set.actualWeight, actualRepetitions: set.actualRepetitions, actualDurationSeconds: set.actualDurationSeconds, actualDistanceMeters: set.actualDistanceMeters, completed: set.completed, completedAt: set.completedAt })) }))
     return WorkoutSession.restore({ id: record.id, userId: record.userId, routineId: record.routineId, status: record.status as WorkoutSessionStatus, startedAt: record.startedAt, completedAt: record.completedAt, elapsedSeconds: record.elapsedSeconds, records, createdAt: record.createdAt, updatedAt: record.updatedAt });
   }
 }

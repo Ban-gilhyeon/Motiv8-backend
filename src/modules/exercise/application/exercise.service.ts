@@ -22,14 +22,15 @@ export class ExerciseService {
 
   findAll(userId: string): Promise<Exercise[]> { return this.repository.findAll(userId); }
 
-  async findById(id: string): Promise<Exercise> {
+  async findById(userId: string, id: string): Promise<Exercise> {
     const exercise = await this.repository.findById(id);
     if (!exercise) throw ExerciseException.notFound();
+    if (!exercise.props.isSystem && exercise.props.userId !== userId) throw ExerciseException.forbidden();
     return exercise;
   }
 
   async update(userId: string, id: string, request: UpdateExerciseRequest): Promise<Exercise> {
-    const current = await this.findById(id);
+    const current = await this.findById(userId, id);
     this.assertOwner(current, userId);
     const name = request.name ?? current.props.name;
     if (await this.repository.existsByName(name.trim(), userId, id)) throw ExerciseException.duplicateName();
@@ -42,7 +43,7 @@ export class ExerciseService {
   }
 
   async delete(userId: string, id: string): Promise<void> {
-    const exercise = await this.findById(id);
+    const exercise = await this.findById(userId, id);
     this.assertOwner(exercise, userId);
     await this.repository.deleteById(id);
   }

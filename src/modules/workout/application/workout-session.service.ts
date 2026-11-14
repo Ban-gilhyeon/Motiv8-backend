@@ -40,6 +40,8 @@ export class WorkoutSessionService {
   async updateSet(userId: string, sessionId: string, setId: string, request: UpdateWorkoutSetRequest): Promise<WorkoutSession> {
     const session = await this.findById(userId, sessionId);
     if (session.props.status !== WorkoutSessionStatus.IN_PROGRESS) throw WorkoutException.invalidState();
+    const record = session.props.records.find((item) => item.sets.some((set) => set.id === setId));
+    if (!record || !this.isSetInputValid(record.exerciseType, request)) throw WorkoutException.invalidInput();
     try {
       return await this.sessionRepository.updateSet(sessionId, setId, {
         ...(request.actualWeight !== undefined ? { actualWeight: request.actualWeight } : {}),
@@ -58,4 +60,21 @@ export class WorkoutSessionService {
   }
 
   private assertOwner(session: WorkoutSession, userId: string): void { if (session.props.userId !== userId) throw WorkoutException.accessDenied(); }
+
+  private isSetInputValid(type: WorkoutSession["props"]["records"][number]["exerciseType"], request: UpdateWorkoutSetRequest): boolean {
+    const hasWeight = request.actualWeight !== undefined;
+    const hasRepetitions = request.actualRepetitions !== undefined;
+    const hasDuration = request.actualDurationSeconds !== undefined;
+    const hasDistance = request.actualDistanceMeters !== undefined;
+    if (type === "WEIGHT") {
+      if (hasDuration || hasDistance) return false;
+      return !request.completed || (hasWeight && hasRepetitions);
+    }
+    if (type === "BODYWEIGHT") {
+      if (hasDuration || hasDistance) return false;
+      return !request.completed || hasRepetitions;
+    }
+    if (hasWeight || hasRepetitions) return false;
+    return !request.completed || hasDuration;
+  }
 }

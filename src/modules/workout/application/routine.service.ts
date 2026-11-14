@@ -41,7 +41,7 @@ export class RoutineService {
   private async buildRoutine(userId: string, request: CreateRoutineRequest, id: string = crypto.randomUUID()): Promise<Routine> {
     const exercises = await Promise.all(request.exercises.map(async (item) => {
       const exercise = await this.exerciseRepository.findById(item.exerciseId);
-      if (!exercise) throw RoutineException.exerciseNotFound();
+      if (!exercise || (!exercise.props.isSystem && exercise.props.userId !== userId)) throw RoutineException.exerciseNotFound();
       return { id: crypto.randomUUID(), exerciseId: item.exerciseId, exerciseType: exercise.props.type, order: item.order, sets: item.sets.map((set) => ({ id: crypto.randomUUID(), setOrder: set.setOrder, targetWeight: set.targetWeight ?? null, targetRepetitions: set.targetRepetitions ?? null, targetDurationSeconds: set.targetDurationSeconds ?? null, targetDistanceMeters: set.targetDistanceMeters ?? null })) };
     }));
     try { return Routine.create({ id, userId, name: request.name, description: request.description ?? null, exercises }); }

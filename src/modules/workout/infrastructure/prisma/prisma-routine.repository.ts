@@ -3,6 +3,7 @@ import { PrismaService } from "../../../auth/infrastructure/prisma/prisma.servic
 import { ExerciseType } from "../../../exercise/domain/enums/exercise-type";
 import { Routine, RoutineExerciseProps, RoutineSetProps } from "../../domain/entities/routine.entity";
 import type { RoutineRepositoryPort } from "../../domain/repositories/routine-repository.port";
+import type { Prisma } from "../../../../generated/prisma/client";
 
 const include = { exercises: { include: { exercise: true, sets: true }, orderBy: { order: "asc" as const } } };
 
@@ -39,8 +40,8 @@ export class PrismaRoutineRepository implements RoutineRepositoryPort {
     return { id: routine.props.id, userId: routine.props.userId, name: routine.props.name, description: routine.props.description, exercises: { create: routine.props.exercises.map((exercise) => ({ id: exercise.id, exerciseId: exercise.exerciseId, order: exercise.order, sets: { create: exercise.sets.map((set) => ({ id: set.id, setOrder: set.setOrder, targetWeight: set.targetWeight, targetRepetitions: set.targetRepetitions, targetDurationSeconds: set.targetDurationSeconds, targetDistanceMeters: set.targetDistanceMeters })) } })) } };
   }
 
-  private toDomain(record: any): Routine {
-    const exercises: RoutineExerciseProps[] = record.exercises.map((exercise: any) => ({ id: exercise.id, exerciseId: exercise.exerciseId, exerciseType: exercise.exercise.type as ExerciseType, order: exercise.order, sets: exercise.sets.map((set: any): RoutineSetProps => ({ id: set.id, setOrder: set.setOrder, targetWeight: set.targetWeight, targetRepetitions: set.targetRepetitions, targetDurationSeconds: set.targetDurationSeconds, targetDistanceMeters: set.targetDistanceMeters })) }));
+  private toDomain(record: Prisma.RoutineGetPayload<{ include: typeof include }>): Routine {
+    const exercises: RoutineExerciseProps[] = record.exercises.map((exercise) => ({ id: exercise.id, exerciseId: exercise.exerciseId, exerciseType: exercise.exercise.type as ExerciseType, order: exercise.order, sets: exercise.sets.map((set): RoutineSetProps => ({ id: set.id, setOrder: set.setOrder, targetWeight: set.targetWeight, targetRepetitions: set.targetRepetitions, targetDurationSeconds: set.targetDurationSeconds, targetDistanceMeters: set.targetDistanceMeters })) }));
     return Routine.restore({ id: record.id, userId: record.userId, name: record.name, description: record.description, exercises, createdAt: record.createdAt, updatedAt: record.updatedAt });
   }
 }
