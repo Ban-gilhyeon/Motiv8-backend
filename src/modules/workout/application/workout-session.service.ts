@@ -1,0 +1,61 @@
+import { Inject, Injectable } from "@nestjs/common";
+import { EXERCISE_REPOSITORY } from "../../exercise/domain/repositories/exercise-repository.port";
+import type { ExerciseRepositoryPort } from "../../exercise/domain/repositories/exercise-repository.port";
+import { ROUTINE_REPOSITORY } from "../domain/repositories/routine-repository.port";
+import type { RoutineRepositoryPort } from "../domain/repositories/routine-repository.port";
+import { WorkoutSession } from "../domain/entities/workout-session.entity";
+import { WorkoutException } from "../domain/errors/workout.exception";
+import { WORKOUT_SESSION_REPOSITORY } from "../domain/repositories/workout-session-repository.port";
+import type { WorkoutSessionRepositoryPort } from "../domain/repositories/workout-session-repository.port";
+import { WorkoutSessionStatus } from "../domain/enums/workout-session-status";
+import { UpdateWorkoutSetRequest } from "../presentation/dto/workout-session.request";
+
+@Injectable()
+export class WorkoutSessionService {
+  constructor(
+    @Inject(WORKOUT_SESSION_REPOSITORY) private readonly sessionRepository: WorkoutSessionRepositoryPort,
+    @Inject(ROUTINE_REPOSITORY) private readonly routineRepository: RoutineRepositoryPort,
+    @Inject(EXERCISE_REPOSITORY) private readonly exerciseRepository: ExerciseRepositoryPort,
+  ) {}
+
+  async start(userId: string, routineId: string): Promise<WorkoutSession> {
+    const routine = await this.routineRepository.findById(routineId);
+    if (!routine || routine.props.userId !== userId) throw WorkoutException.routineNotFound();
+    const records = await Promise.all(routine.props.exercises.map(async (item) => {
+      const exercise = await this.exerciseRepository.findById(item.exerciseId);
+      if (!exercise) throw WorkoutException.routineNotFound();
+      return { id: crypto.randomUUID(), exerciseId: item.exerciseId, exerciseNameSnapshot: exercise.props.name, exerciseType: exercise.props.type, order: item.order, startedAt: null, completedAt: null, sets: item.sets.map((set) => ({ id: crypto.randomUUID(), setOrder: set.setOrder, actualWeight: null, actualRepetitions: null, actualDurationSeconds: null, actualDistanceMeters: null, completed: false, completedAt: null })) };
+    }));
+    const now = new Date();
+    return this.sessionRepository.save(WorkoutSession.restore({ id: crypto.randomUUID(), userId, routineId, status: WorkoutSessionStatus.IN_PROGRESS, startedAt: now, completedAt: null, elapsedSeconds: null, records, createdAt: now, updatedAt: now }));
+  }
+
+  async findById(userId: string, id: string): Promise<WorkoutSession> {
+    const session = await this.sessionRepository.findById(id);
+    if (!session) throw WorkoutException.sessionNotFound();
+    this.assertOwner(session, userId);
+    return session;
+  }
+
+  async updateSet(userId: string, sessionId: string, setId: string, request: UpdateWorkoutSetRequest): Promise<WorkoutSession> {
+    const session = await this.findById(userId, sessionId);
+    if (session.props.status !== WorkoutSessionStatus.IN_PROGRESS) throw WorkoutException.invalidState();
+    try {
+      return await this.sessionRepository.updateSet(sessionId, setId, {
+        ...(request.actualWeight !== undefined ? { actualWeight: request.actualWeight } : {}),
+        ...(request.actualRepetitions !== undefined ? { actualRepetitions: request.actualRepetitions } : {}),
+        ...(request.actualDurationSeconds !== undefined ? { actualDurationSeconds: request.actualDurationSeconds } : {}),
+        ...(request.actualDistanceMeters !== undefined ? { actualDistanceMeters: request.actualDistanceMeters } : {}),
+        completed: request.completed,
+      });
+    } catch { throw WorkoutException.invalidInput(); }
+  }
+
+  async complete(userId: string, id: string): Promise<WorkoutSession> {
+    const session = await this.findById(userId, id);
+    try { return await this.sessionRepository.complete(session.complete()); }
+    catch (error) { if (error instanceof Error) throw WorkoutException.invalidInput(); throw error; }
+  }
+
+  private assertOwner(session: WorkoutSession, userId: string): void { if (session.props.userId !== userId) throw WorkoutException.accessDenied(); }
+}

@@ -35,6 +35,12 @@ enum BodyPart {
   ENDURANCE
 }
 
+enum WorkoutSessionStatus {
+  IN_PROGRESS
+  COMPLETED
+  CANCELED
+}
+
 model User {
   id           String         @id @default(uuid())
   email        String         @unique
@@ -46,6 +52,7 @@ model User {
   profile      Profile?
   exercises    Exercise[]
   routines     Routine[]
+  workoutSessions WorkoutSession[]
 }
 
 model Exercise {
@@ -60,6 +67,7 @@ model Exercise {
   user            User?           @relation(fields: [userId], references: [id], onDelete: Cascade)
   targets         ExerciseTarget[]
   routines        RoutineExercise[]
+  workoutRecords  WorkoutRecord[]
 
   @@unique([userId, name])
   @@index([type])
@@ -84,6 +92,7 @@ model Routine {
   updatedAt   DateTime          @updatedAt
   user        User              @relation(fields: [userId], references: [id], onDelete: Cascade)
   exercises   RoutineExercise[]
+  workoutSessions WorkoutSession[]
 
   @@index([userId])
 }
@@ -114,6 +123,56 @@ model RoutineSet {
   routineExercise      RoutineExercise @relation(fields: [routineExerciseId], references: [id], onDelete: Cascade)
 
   @@unique([routineExerciseId, setOrder])
+}
+
+model WorkoutSession {
+  id          String               @id @default(uuid())
+  userId      String
+  routineId   String?
+  status      WorkoutSessionStatus @default(IN_PROGRESS)
+  startedAt   DateTime             @default(now())
+  completedAt DateTime?
+  elapsedSeconds Int?
+  createdAt   DateTime             @default(now())
+  updatedAt   DateTime             @updatedAt
+  user        User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  routine     Routine?             @relation(fields: [routineId], references: [id], onDelete: SetNull)
+  records     WorkoutRecord[]
+
+  @@index([userId, status])
+  @@index([routineId])
+}
+
+model WorkoutRecord {
+  id                   String              @id @default(uuid())
+  sessionId            String
+  exerciseId           String
+  exerciseNameSnapshot String
+  exerciseType         ExerciseType
+  order                Int
+  startedAt            DateTime?
+  completedAt          DateTime?
+  session              WorkoutSession      @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  exercise             Exercise             @relation(fields: [exerciseId], references: [id], onDelete: Restrict)
+  sets                 WorkoutSetRecord[]
+
+  @@unique([sessionId, order])
+  @@index([exerciseId])
+}
+
+model WorkoutSetRecord {
+  id                   String         @id @default(uuid())
+  workoutRecordId      String
+  setOrder             Int
+  actualWeight         Float?
+  actualRepetitions    Int?
+  actualDurationSeconds Int?
+  actualDistanceMeters Float?
+  completed             Boolean        @default(false)
+  completedAt          DateTime?
+  workoutRecord        WorkoutRecord  @relation(fields: [workoutRecordId], references: [id], onDelete: Cascade)
+
+  @@unique([workoutRecordId, setOrder])
 }
 
 model RefreshToken {
