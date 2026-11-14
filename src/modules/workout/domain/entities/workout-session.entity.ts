@@ -41,10 +41,10 @@ export class WorkoutSession {
 
   static restore(props: WorkoutSessionProps): WorkoutSession { return new WorkoutSession(props); }
 
-  complete(completedAt = new Date()): WorkoutSession {
+  complete(elapsedSeconds: number, completedAt = new Date()): WorkoutSession {
     if (this.props.status !== WorkoutSessionStatus.IN_PROGRESS) throw new Error("진행 중인 세션만 완료할 수 있습니다.");
     if (this.props.records.some((record) => record.sets.some((set) => !set.completed))) throw new Error("완료되지 않은 세트가 있습니다.");
-    const elapsedSeconds = Math.max(0, Math.floor((completedAt.getTime() - this.props.startedAt.getTime()) / 1000));
+    if (!Number.isInteger(elapsedSeconds) || elapsedSeconds < 0) throw new Error("운동 시간은 0 이상의 정수 초여야 합니다.");
     return WorkoutSession.restore({ ...this.props, status: WorkoutSessionStatus.COMPLETED, completedAt, elapsedSeconds, updatedAt: completedAt });
   }
 }

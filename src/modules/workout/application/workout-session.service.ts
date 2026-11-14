@@ -8,7 +8,7 @@ import { WorkoutException } from "../domain/errors/workout.exception";
 import { WORKOUT_SESSION_REPOSITORY } from "../domain/repositories/workout-session-repository.port";
 import type { WorkoutSessionRepositoryPort } from "../domain/repositories/workout-session-repository.port";
 import { WorkoutSessionStatus } from "../domain/enums/workout-session-status";
-import { UpdateWorkoutSetRequest } from "../presentation/dto/workout-session.request";
+import { CompleteWorkoutSessionRequest, UpdateWorkoutSetRequest } from "../presentation/dto/workout-session.request";
 
 @Injectable()
 export class WorkoutSessionService {
@@ -53,9 +53,9 @@ export class WorkoutSessionService {
     } catch { throw WorkoutException.invalidInput(); }
   }
 
-  async complete(userId: string, id: string): Promise<WorkoutSession> {
+  async complete(userId: string, id: string, request: CompleteWorkoutSessionRequest): Promise<WorkoutSession> {
     const session = await this.findById(userId, id);
-    try { return await this.sessionRepository.complete(session.complete()); }
+    try { return await this.sessionRepository.complete(session.complete(request.elapsedSeconds)); }
     catch (error) { if (error instanceof Error) throw WorkoutException.invalidInput(); throw error; }
   }
 

@@ -11,7 +11,7 @@ describe("WorkoutSession", () => {
       records: [{ id: "record-id", exerciseId: "exercise-id", exerciseNameSnapshot: "스쿼트", exerciseType: ExerciseType.WEIGHT, order: 1, startedAt: null, completedAt: null, sets: [{ id: "set-id", setOrder: 1, actualWeight: 60, actualRepetitions: 10, actualDurationSeconds: null, actualDistanceMeters: null, completed: true, completedAt: startedAt }] }],
     });
 
-    const completed = session.complete(new Date("2026-11-14T00:30:00.000Z"));
+    const completed = session.complete(1800, new Date("2026-11-14T00:30:00.000Z"));
 
     expect(completed.props.status).toBe(WorkoutSessionStatus.COMPLETED);
     expect(completed.props.elapsedSeconds).toBe(1800);
@@ -25,6 +25,6 @@ describe("WorkoutSession", () => {
       records: [{ id: "record-id", exerciseId: "exercise-id", exerciseNameSnapshot: "스쿼트", exerciseType: ExerciseType.WEIGHT, order: 1, startedAt: null, completedAt: null, sets: [{ id: "set-id", setOrder: 1, actualWeight: null, actualRepetitions: null, actualDurationSeconds: null, actualDistanceMeters: null, completed: false, completedAt: null }] }],
     });
 
-    expect(() => session.complete()).toThrow("완료되지 않은 세트가 있습니다.");
+    expect(() => session.complete(100)).toThrow("완료되지 않은 세트가 있습니다.");
   });
 });
