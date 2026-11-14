@@ -1,4 +1,5 @@
 import { Module } from "@nestjs/common";
+import { ConfigService } from "@nestjs/config";
 import { JwtModule } from "@nestjs/jwt";
 import { PassportModule } from "@nestjs/passport";
 import { AuthService } from "./application/auth.service";
@@ -20,8 +21,11 @@ import { ProfileModule } from "../profile/profile.module";
     PassportModule,
     ProfileModule,
     PrismaModule,
-    JwtModule.register({
-      secret: process.env.JWT_ACCESS_SECRET ?? "development-access-secret",
+    JwtModule.registerAsync({
+      inject: [ConfigService],
+      useFactory: (configService: ConfigService) => ({
+        secret: configService.getOrThrow<string>("JWT_ACCESS_SECRET"),
+      }),
     }),
   ],
   controllers: [AuthController],

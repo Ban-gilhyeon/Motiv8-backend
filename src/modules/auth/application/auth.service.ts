@@ -71,15 +71,12 @@ export class AuthService {
     } catch {
       throw AuthException.invalidRefreshToken();
     }
-    const storedToken = await this.refreshTokenRepository.findActiveByUserId(
+    const storedToken = await this.refreshTokenRepository.findActiveByTokenHash(
       payload.userId,
+      this.tokenIssuer.hashRefreshToken(request.refreshToken),
     );
-    const isValid = storedToken
-      ? storedToken.tokenHash ===
-        this.tokenIssuer.hashRefreshToken(request.refreshToken)
-      : false;
 
-    if (!storedToken || !isValid) {
+    if (!storedToken) {
       throw AuthException.invalidRefreshToken();
     }
 
@@ -95,8 +92,9 @@ export class AuthService {
     } catch {
       throw AuthException.invalidRefreshToken();
     }
-    const storedToken = await this.refreshTokenRepository.findActiveByUserId(
+    const storedToken = await this.refreshTokenRepository.findActiveByTokenHash(
       payload.userId,
+      this.tokenIssuer.hashRefreshToken(request.refreshToken),
     );
 
     if (storedToken) {

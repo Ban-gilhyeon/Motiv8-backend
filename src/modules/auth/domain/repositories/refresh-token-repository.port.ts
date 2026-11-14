@@ -10,6 +10,6 @@ export type RefreshTokenRecord = {
 
 export interface RefreshTokenRepositoryPort {
   save(record: Omit<RefreshTokenRecord, "id" | "revokedAt">): Promise<void>;
-  findActiveByUserId(userId: string): Promise<RefreshTokenRecord | null>;
+  findActiveByTokenHash(userId: string, tokenHash: string): Promise<RefreshTokenRecord | null>;
   revoke(id: string): Promise<void>;
 }

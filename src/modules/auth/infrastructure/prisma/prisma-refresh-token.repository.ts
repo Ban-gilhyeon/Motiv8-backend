@@ -15,10 +15,11 @@ export class PrismaRefreshTokenRepository implements RefreshTokenRepositoryPort 
     await this.prisma.refreshToken.create({ data: record });
   }
 
-  async findActiveByUserId(userId: string): Promise<RefreshTokenRecord | null> {
+  async findActiveByTokenHash(userId: string, tokenHash: string): Promise<RefreshTokenRecord | null> {
     return this.prisma.refreshToken.findFirst({
       where: {
         userId,
+        tokenHash,
         revokedAt: null,
         expiresAt: { gt: new Date() },
       },
