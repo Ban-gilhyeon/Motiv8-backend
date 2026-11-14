@@ -5,6 +5,8 @@ import Joi from "joi";
 import { AuthModule } from './modules/auth/auth.module';
 import { ProfileModule } from './modules/profile/profile.module';
 import { PrismaModule } from './common/database/prisma.module';
+import { ExerciseModule } from './modules/exercise/exercise.module';
+import { WorkoutModule } from './modules/workout/workout.module';
 
 @Module({
   imports: [
@@ -20,6 +22,8 @@ import { PrismaModule } from './common/database/prisma.module';
     AuthModule,
     ProfileModule,
     PrismaModule,
+    ExerciseModule,
+    WorkoutModule,
   ],
 })
 export class AppModule {}
