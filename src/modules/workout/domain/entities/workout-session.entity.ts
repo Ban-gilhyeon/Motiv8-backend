@@ -1,4 +1,5 @@
 import { ExerciseType } from "../../../exercise/domain/enums/exercise-type";
+import { BodyPart } from "../../../exercise/domain/enums/body-part";
 import { WorkoutSessionStatus } from "../enums/workout-session-status";
 
 export type WorkoutSetRecordProps = {
@@ -17,6 +18,7 @@ export type WorkoutRecordProps = {
   readonly exerciseId: string;
   readonly exerciseNameSnapshot: string;
   readonly exerciseType: ExerciseType;
+  readonly bodyPartsSnapshot?: readonly BodyPart[];
   readonly order: number;
   readonly startedAt: Date | null;
   readonly completedAt: Date | null;

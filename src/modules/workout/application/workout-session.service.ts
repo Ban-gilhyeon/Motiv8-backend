@@ -1,4 +1,5 @@
 import { Inject, Injectable } from "@nestjs/common";
+import { EventEmitter2 } from "@nestjs/event-emitter";
 import { EXERCISE_REPOSITORY } from "../../exercise/domain/repositories/exercise-repository.port";
 import type { ExerciseRepositoryPort } from "../../exercise/domain/repositories/exercise-repository.port";
 import { ROUTINE_REPOSITORY } from "../domain/repositories/routine-repository.port";
@@ -9,6 +10,9 @@ import { WORKOUT_SESSION_REPOSITORY } from "../domain/repositories/workout-sessi
 import type { WorkoutSessionRepositoryPort } from "../domain/repositories/workout-session-repository.port";
 import { WorkoutSessionStatus } from "../domain/enums/workout-session-status";
 import { CompleteWorkoutSessionRequest, UpdateWorkoutSetRequest } from "../presentation/dto/workout-session.request";
+import { WORKOUT_DAILY_SUMMARY_REPOSITORY } from "../domain/repositories/workout-daily-summary-repository.port";
+import type { WorkoutDailySummaryRepositoryPort } from "../domain/repositories/workout-daily-summary-repository.port";
+import { WORKOUT_RECORDED_EVENT, WorkoutRecordedEvent } from "../domain/events/workout-recorded.event";
 
 @Injectable()
 export class WorkoutSessionService {
@@ -16,6 +20,8 @@ export class WorkoutSessionService {
     @Inject(WORKOUT_SESSION_REPOSITORY) private readonly sessionRepository: WorkoutSessionRepositoryPort,
     @Inject(ROUTINE_REPOSITORY) private readonly routineRepository: RoutineRepositoryPort,
     @Inject(EXERCISE_REPOSITORY) private readonly exerciseRepository: ExerciseRepositoryPort,
+    @Inject(WORKOUT_DAILY_SUMMARY_REPOSITORY) private readonly summaryRepository: WorkoutDailySummaryRepositoryPort,
+    private readonly eventEmitter: EventEmitter2,
   ) {}
 
   async start(userId: string, routineId: string): Promise<WorkoutSession> {
@@ -24,7 +30,7 @@ export class WorkoutSessionService {
     const records = await Promise.all(routine.props.exercises.map(async (item) => {
       const exercise = await this.exerciseRepository.findById(item.exerciseId);
       if (!exercise) throw WorkoutException.routineNotFound();
-      return { id: crypto.randomUUID(), exerciseId: item.exerciseId, exerciseNameSnapshot: exercise.props.name, exerciseType: exercise.props.type, order: item.order, startedAt: null, completedAt: null, sets: item.sets.map((set) => ({ id: crypto.randomUUID(), setOrder: set.setOrder, actualWeight: null, actualRepetitions: null, actualDurationSeconds: null, actualDistanceMeters: null, completed: false, completedAt: null })) };
+      return { id: crypto.randomUUID(), exerciseId: item.exerciseId, exerciseNameSnapshot: exercise.props.name, exerciseType: exercise.props.type, bodyPartsSnapshot: [...exercise.props.targets], order: item.order, startedAt: null, completedAt: null, sets: item.sets.map((set) => ({ id: crypto.randomUUID(), setOrder: set.setOrder, actualWeight: null, actualRepetitions: null, actualDurationSeconds: null, actualDistanceMeters: null, completed: false, completedAt: null })) };
     }));
     const now = new Date();
     return this.sessionRepository.save(WorkoutSession.restore({ id: crypto.randomUUID(), userId, routineId, status: WorkoutSessionStatus.IN_PROGRESS, startedAt: now, completedAt: null, elapsedSeconds: null, records, createdAt: now, updatedAt: now }));
@@ -55,7 +61,24 @@ export class WorkoutSessionService {
 
   async complete(userId: string, id: string, request: CompleteWorkoutSessionRequest): Promise<WorkoutSession> {
     const session = await this.findById(userId, id);
-    try { return await this.sessionRepository.complete(session.complete(request.elapsedSeconds)); }
+    try {
+      const completed = session.complete(request.elapsedSeconds);
+      const saved = await this.sessionRepository.complete(completed);
+      await this.summaryRepository.addCompletedSession({
+        userId,
+        completedAt: saved.props.completedAt ?? new Date(),
+        completedSetCount: saved.props.records.reduce((total, record) => total + record.sets.filter((set) => set.completed).length, 0),
+        elapsedSeconds: saved.props.elapsedSeconds ?? 0,
+      });
+      await this.eventEmitter.emitAsync(WORKOUT_RECORDED_EVENT, new WorkoutRecordedEvent(
+        saved.props.id,
+        userId,
+        saved.props.records.reduce((total, record) => total + record.sets.filter((set) => set.completed).length, 0),
+        saved.props.elapsedSeconds ?? 0,
+        [...new Set(saved.props.records.flatMap((record) => record.bodyPartsSnapshot ?? []))],
+      ));
+      return saved;
+    }
     catch (error) { if (error instanceof Error) throw WorkoutException.invalidInput(); throw error; }
   }
 

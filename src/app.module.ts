@@ -1,5 +1,6 @@
 import "dotenv/config";
 import { Module } from '@nestjs/common';
+import { EventEmitterModule } from '@nestjs/event-emitter';
 import { ConfigModule } from '@nestjs/config';
 import Joi from "joi";
 import { AuthModule } from './modules/auth/auth.module';
@@ -19,6 +20,7 @@ import { WorkoutModule } from './modules/workout/workout.module';
         JWT_REFRESH_SECRET: Joi.string().min(16).required(),
       }),
     }),
+    EventEmitterModule.forRoot(),
     AuthModule,
     ProfileModule,
     PrismaModule,

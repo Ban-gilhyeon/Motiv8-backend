@@ -10,10 +10,14 @@ import { WorkoutSessionService } from "./application/workout-session.service";
 import { WORKOUT_SESSION_REPOSITORY } from "./domain/repositories/workout-session-repository.port";
 import { PrismaWorkoutSessionRepository } from "./infrastructure/prisma/prisma-workout-session.repository";
 import { WorkoutSessionController } from "./presentation/workout-session.controller";
+import { WORKOUT_DAILY_SUMMARY_REPOSITORY } from "./domain/repositories/workout-daily-summary-repository.port";
+import { PrismaWorkoutDailySummaryRepository } from "./infrastructure/prisma/prisma-workout-daily-summary.repository";
+import { WorkoutCalendarService } from "./application/workout-calendar.service";
+import { WorkoutCalendarController } from "./presentation/workout-calendar.controller";
 
 @Module({
   imports: [PrismaModule],
-  controllers: [RoutineController, WorkoutSessionController],
-  providers: [RoutineService, WorkoutSessionService, PrismaRoutineRepository, PrismaExerciseRepository, PrismaWorkoutSessionRepository, { provide: ROUTINE_REPOSITORY, useExisting: PrismaRoutineRepository }, { provide: EXERCISE_REPOSITORY, useExisting: PrismaExerciseRepository }, { provide: WORKOUT_SESSION_REPOSITORY, useExisting: PrismaWorkoutSessionRepository }],
+  controllers: [RoutineController, WorkoutSessionController, WorkoutCalendarController],
+  providers: [RoutineService, WorkoutSessionService, WorkoutCalendarService, PrismaRoutineRepository, PrismaExerciseRepository, PrismaWorkoutSessionRepository, PrismaWorkoutDailySummaryRepository, { provide: ROUTINE_REPOSITORY, useExisting: PrismaRoutineRepository }, { provide: EXERCISE_REPOSITORY, useExisting: PrismaExerciseRepository }, { provide: WORKOUT_SESSION_REPOSITORY, useExisting: PrismaWorkoutSessionRepository }, { provide: WORKOUT_DAILY_SUMMARY_REPOSITORY, useExisting: PrismaWorkoutDailySummaryRepository }],
 })
 export class WorkoutModule {}
