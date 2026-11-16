@@ -75,7 +75,7 @@ export class WorkoutSessionService {
         userId,
         saved.props.records.reduce((total, record) => total + record.sets.filter((set) => set.completed).length, 0),
         saved.props.elapsedSeconds ?? 0,
-        [...new Set(saved.props.records.flatMap((record) => record.bodyPartsSnapshot ?? []))],
+        await this.resolveBodyParts(saved),
       ));
       return saved;
     }
@@ -83,6 +83,13 @@ export class WorkoutSessionService {
   }
 
   private assertOwner(session: WorkoutSession, userId: string): void { if (session.props.userId !== userId) throw WorkoutException.accessDenied(); }
+
+  private async resolveBodyParts(session: WorkoutSession): Promise<readonly import("../../exercise/domain/enums/body-part").BodyPart[]> {
+    const snapshot = session.props.records.flatMap((record) => record.bodyPartsSnapshot ?? []);
+    if (snapshot.length > 0) return [...new Set(snapshot)];
+    const exercises = await Promise.all(session.props.records.map((record) => this.exerciseRepository.findById(record.exerciseId)));
+    return [...new Set(exercises.flatMap((exercise) => exercise?.props.targets ?? []))];
+  }
 
   private isSetInputValid(type: WorkoutSession["props"]["records"][number]["exerciseType"], request: UpdateWorkoutSetRequest): boolean {
     const hasWeight = request.actualWeight !== undefined;

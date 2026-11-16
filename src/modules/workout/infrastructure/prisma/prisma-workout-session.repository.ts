@@ -23,6 +23,15 @@ export class PrismaWorkoutSessionRepository implements WorkoutSessionRepositoryP
     return record ? this.toDomain(record) : null;
   }
 
+  async findCompletedByDate(userId: string, from: Date, to: Date): Promise<WorkoutSession[]> {
+    const records = await this.prisma.workoutSession.findMany({
+      where: { userId, status: WorkoutSessionStatus.COMPLETED, completedAt: { gte: from, lt: to } },
+      orderBy: { completedAt: "asc" },
+      include,
+    });
+    return records.map((record) => this.toDomain(record));
+  }
+
   async updateSet(sessionId: string, setId: string, input: Partial<Omit<WorkoutSetRecordProps, "id" | "setOrder" | "completedAt">> & { completedAt?: Date | null }): Promise<WorkoutSession> {
     await this.prisma.workoutSetRecord.update({ where: { id: setId, workoutRecord: { sessionId } }, data: { ...input, completedAt: input.completed ? input.completedAt ?? new Date() : null } });
     const record = await this.prisma.workoutSession.findUniqueOrThrow({ where: { id: sessionId }, include });
