@@ -1,0 +1,45 @@
+name: 백엔드 CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  verify:
+    name: 린트·테스트·빌드
+    runs-on: ubuntu-latest
+
+    env:
+      DATABASE_URL: postgresql://ci:ci@localhost:5432/motiv8?schema=public
+      JWT_ACCESS_SECRET: ci-access-secret-at-least-16
+      JWT_REFRESH_SECRET: ci-refresh-secret-at-least-16
+      CORS_ORIGINS: http://localhost:5173
+
+    steps:
+      - name: 소스 체크아웃
+        uses: actions/checkout@v4
+
+      - name: Node.js 설정
+        uses: actions/setup-node@v4
+        with:
+          node-version: 25
+          cache: npm
+
+      - name: 의존성 설치
+        run: npm ci
+
+      - name: Prisma Client 생성
+        run: npx prisma generate
+
+      - name: 린트
+        run: npm run lint
+
+      - name: 테스트
+        run: npm test -- --runInBand
+
+      - name: 애플리케이션 빌드
+        run: npm run build
